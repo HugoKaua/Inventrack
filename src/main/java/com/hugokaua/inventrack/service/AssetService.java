@@ -35,8 +35,29 @@ public class AssetService {
                 .collect(Collectors.toList());
     }
 
+    /**
+     * Busca pelo ID completo ou pelo início dele. Recusa ID vazio e prefixo
+     * que sirva para mais de um ativo, para nunca alterar o ativo errado.
+     */
     public Asset findById(String id) {
-        return repository.findById(id).orElseThrow(() -> new AssetNotFoundException(id));
+        if (id == null || id.isBlank()) {
+            throw new IllegalArgumentException("ID não pode ser vazio");
+        }
+        return repository.findById(id).orElseGet(() -> findByIdPrefix(id));
+    }
+
+    private Asset findByIdPrefix(String prefix) {
+        List<Asset> matches = repository.findAll().stream()
+                .filter(a -> a.getId().startsWith(prefix))
+                .collect(Collectors.toList());
+        if (matches.isEmpty()) {
+            throw new AssetNotFoundException(prefix);
+        }
+        if (matches.size() > 1) {
+            throw new IllegalArgumentException(
+                    "\"" + prefix + "\" corresponde a " + matches.size() + " ativos, informe mais caracteres do ID");
+        }
+        return matches.get(0);
     }
 
     public List<Asset> findByType(AssetType type) {
@@ -67,8 +88,7 @@ public class AssetService {
     }
 
     public void remove(String id) {
-        findById(id); // valida que existe (lança AssetNotFoundException se não)
-        repository.deleteById(id);
+        repository.deleteById(findById(id).getId());
     }
 
     public Map<AssetType, Long> countByType() {

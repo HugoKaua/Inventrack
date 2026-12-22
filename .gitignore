@@ -1,0 +1,9 @@
+target/
+out/
+*.class
+.idea/
+*.iml
+.vscode/
+
+# Dados locais do inventário
+inventario.csv

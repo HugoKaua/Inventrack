@@ -109,7 +109,7 @@ public class Asset {
     public String toString() {
         return String.format(
                 "[%s] %-20s tipo=%-12s status=%-14s local=%-15s serial=%-15s aquisicao=%s",
-                id.substring(0, 8), name, type, status,
+                id.substring(0, Math.min(8, id.length())), name, type, status,
                 location == null ? "-" : location,
                 serialNumber == null ? "-" : serialNumber,
                 acquisitionDate == null ? "-" : acquisitionDate

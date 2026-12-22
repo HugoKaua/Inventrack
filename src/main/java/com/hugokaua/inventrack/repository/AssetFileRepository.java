@@ -50,13 +50,13 @@ public class AssetFileRepository implements Repository<Asset, String> {
     }
 
     private Asset parseLine(String line) {
-        String[] fields = line.split(",", -1);
+        String[] fields = splitCsv(line);
         String id = fields[0];
-        String name = unescape(fields[1]);
+        String name = fields[1];
         AssetType type = AssetType.valueOf(fields[2]);
         AssetStatus status = AssetStatus.valueOf(fields[3]);
-        String location = fields[4].isEmpty() ? null : unescape(fields[4]);
-        String serial = fields[5].isEmpty() ? null : unescape(fields[5]);
+        String location = fields[4].isEmpty() ? null : fields[4];
+        String serial = fields[5].isEmpty() ? null : fields[5];
         LocalDate date = fields[6].isEmpty() ? null : LocalDate.parse(fields[6]);
         return new Asset(id, name, type, status, location, serial, date);
     }
@@ -90,11 +90,36 @@ public class AssetFileRepository implements Repository<Asset, String> {
     }
 
     private static String escape(String s) {
-        return s.replace(",", ";").replace("\n", " ");
+        String clean = s.replace("\r", " ").replace("\n", " ");
+        if (clean.contains(",") || clean.contains("\"")) {
+            return "\"" + clean.replace("\"", "\"\"") + "\"";
+        }
+        return clean;
     }
 
-    private static String unescape(String s) {
-        return s;
+    /** Separa uma linha CSV respeitando campos entre aspas (RFC 4180). */
+    private static String[] splitCsv(String line) {
+        List<String> fields = new ArrayList<>();
+        StringBuilder current = new StringBuilder();
+        boolean quoted = false;
+        for (int i = 0; i < line.length(); i++) {
+            char c = line.charAt(i);
+            if (c == '"') {
+                if (quoted && i + 1 < line.length() && line.charAt(i + 1) == '"') {
+                    current.append('"');
+                    i++;
+                } else {
+                    quoted = !quoted;
+                }
+            } else if (c == ',' && !quoted) {
+                fields.add(current.toString());
+                current.setLength(0);
+            } else {
+                current.append(c);
+            }
+        }
+        fields.add(current.toString());
+        return fields.toArray(new String[0]);
     }
 
     @Override
@@ -107,7 +132,7 @@ public class AssetFileRepository implements Repository<Asset, String> {
 
     @Override
     public Optional<Asset> findById(String id) {
-        return cache.stream().filter(a -> a.getId().startsWith(id) || a.getId().equals(id)).findFirst();
+        return cache.stream().filter(a -> a.getId().equals(id)).findFirst();
     }
 
     @Override
@@ -117,7 +142,7 @@ public class AssetFileRepository implements Repository<Asset, String> {
 
     @Override
     public void deleteById(String id) {
-        boolean removed = cache.removeIf(a -> a.getId().startsWith(id) || a.getId().equals(id));
+        boolean removed = cache.removeIf(a -> a.getId().equals(id));
         if (removed) {
             persist();
         }

@@ -81,6 +81,29 @@ class AssetServiceTest {
     }
 
     @Test
+    void removeWithBlankIdIsRejectedAndKeepsInventory() {
+        service.registerAsset("A", AssetType.NOTEBOOK, AssetStatus.ATIVO, null, null, null);
+        service.registerAsset("B", AssetType.NOTEBOOK, AssetStatus.ATIVO, null, null, null);
+
+        assertThrows(IllegalArgumentException.class, () -> service.remove(""));
+        assertEquals(2, service.listAll().size());
+    }
+
+    @Test
+    void ambiguousPrefixIsRejectedAndUniquePrefixWorks() {
+        Repository<Asset, String> repo = new InMemoryAssetRepository();
+        AssetService prefixed = new AssetService(repo);
+        repo.save(new Asset("abc1", "A", AssetType.NOTEBOOK, AssetStatus.ATIVO, null, null, null));
+        repo.save(new Asset("abc2", "B", AssetType.NOTEBOOK, AssetStatus.ATIVO, null, null, null));
+
+        assertThrows(IllegalArgumentException.class, () -> prefixed.remove("abc"));
+        assertEquals(2, prefixed.listAll().size());
+
+        prefixed.remove("abc2");
+        assertEquals("A", prefixed.listAll().get(0).getName());
+    }
+
+    @Test
     void registeringAssetWithBlankNameThrows() {
         assertThrows(IllegalArgumentException.class, () ->
                 service.registerAsset("  ", AssetType.NOTEBOOK, AssetStatus.ATIVO, null, null, null));

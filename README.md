@@ -30,6 +30,11 @@ A camada de serviço depende apenas da interface `Repository`, não da implement
 
 Requer **Java 17+**.
 
+```bash
+git clone https://github.com/HugoKaua/Inventrack.git
+cd Inventrack
+```
+
 ### Compilar e executar direto (sem Maven)
 
 ```bash
@@ -46,7 +51,8 @@ java -cp out com.hugokaua.inventrack.cli.Menu meu_inventario.csv
 ### Com Maven
 
 ```bash
-mvn compile exec:java -Dexec.mainClass="com.hugokaua.inventrack.cli.Menu"
+mvn package
+java -jar target/inventrack.jar
 ```
 
 ## 🧪 Testes
@@ -55,7 +61,7 @@ mvn compile exec:java -Dexec.mainClass="com.hugokaua.inventrack.cli.Menu"
 mvn test
 ```
 
-Os testes cobrem cadastro, busca, atualização de status, remoção, tratamento de erro (ativo inexistente) e contagem por tipo/status — todos usando um repositório em memória, sem tocar em disco.
+Os testes cobrem cadastro, busca, atualização de status, remoção, tratamento de erro (ativo inexistente) e contagem por tipo/status — com repositório em memória. A persistência em CSV é testada à parte, em um diretório temporário.
 
 ## 📸 Exemplo de uso
 
